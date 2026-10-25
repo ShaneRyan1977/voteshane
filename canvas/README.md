@@ -64,3 +64,6 @@ Version 20 — toned-down registered-voter cue
 - Registered-voter properties now use a small semi-transparent dark dot with a thin white edge.
 - Dots appear only at zoom 16 and closer so neighbourhood-wide views remain readable.
 - Existing Supporter / Visited / Reach out / Against parcel colours are unchanged.
+
+
+Version 21 — changed the canvassing app access password and bumped cache/version identifiers.

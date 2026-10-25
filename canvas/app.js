@@ -1,7 +1,7 @@
 const DATA_URL='data/area_a_parcels.geojson', BOUNDARY_URL='data/area_a_boundary.geojson', VOTER_URL='data/voter_names.json';
 const SUPABASE_URL='https://oogsafixkjfbfqwdhchg.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_yNbwniMtOQ2aMKvd3H8vcw_4vop4Q1r';
-const ACCESS_PASSWORD_SHA256='14f5943a2a47d0966b84098b53f6c4ce3d1d997d49de20376e69c0b9ecfa2d3a';
+const ACCESS_PASSWORD_SHA256='46755eb67e5f31bba3bb70dfda2bb06717f7535a3e4a5bef13fdaa043f10af9d';
 const ACCESS_SESSION_KEY='areaA_access_granted_v9';
 let map, parcelsLayer, boundaryLayer, voterCueLayer, features=[], selected=null, supa=null, channel=null, demo=false;
 let featureById=new Map();
