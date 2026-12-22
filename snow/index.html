@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#183244">
+  <meta name="description" content="Mill Bay / Malahat winter road maintenance classes. Data provided as is; consult the official BC Ministry of Transportation data.">
+  <title>Mill Bay / Malahat · Winter road maintenance</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="app.css?v=04">
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="header-inner">
+        <div class="title-row">
+          <div class="snow-icon" aria-hidden="true">❄</div>
+          <div>
+            <div class="eyebrow">Mill Bay / Malahat</div>
+            <h1>Winter road maintenance</h1>
+            <div class="subtitle">Data provided as is. For official information, consult the <a href="https://catalogue.data.gov.bc.ca/dataset/ministry-of-transportation-mot-highway-maintenance-class" target="_blank" rel="noopener noreferrer">BC Ministry of Transportation data <span aria-hidden="true">↗</span></a>.</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <section class="search-section" aria-label="Address lookup">
+      <form id="searchForm" autocomplete="off" role="search">
+        <label for="addressSearch" class="sr-only">Enter your street address</label>
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <input id="addressSearch" type="search" enterkeyhint="search" placeholder="Enter your address, e.g. 841 Trans Canada Hwy" aria-controls="suggestions" aria-expanded="false" spellcheck="false">
+        <button id="searchButton" class="search-button" type="submit">Find</button>
+      </form>
+      <div id="suggestions" class="suggestions" role="listbox" aria-label="Matching addresses" hidden></div>
+      <div class="search-help">Search any Mill Bay–Malahat address, or tap a coloured road on the map.</div>
+    </section>
+
+    <section class="legend-strip" aria-label="Winter maintenance classes">
+      <div class="legend-title">Winter classes</div>
+      <div class="legend-items">
+        <div class="legend-item"><span class="swatch a"></span><b>A</b><span>High volume</span></div>
+        <div class="legend-item"><span class="swatch b"></span><b>B</b><span>Main routes</span></div>
+        <div class="legend-item"><span class="swatch c"></span><b>C</b><span>School / truck</span></div>
+        <div class="legend-item"><span class="swatch d"></span><b>D</b><span>Regular</span></div>
+        <div class="legend-item"><span class="swatch e"></span><b>E</b><span>Irregular</span></div>
+        <div class="legend-item"><span class="swatch f"></span><b>F</b><span>No winter service</span></div>
+        <div class="legend-item unclassified" title="A white or uncoloured road has no Ministry winter class displayed; this does not mean Class F."><span class="swatch no-data"></span><span>Unclassified / No data</span></div>
+      </div>
+    </section>
+
+    <main class="map-area">
+      <div id="map" aria-label="Map of winter road maintenance classes in Mill Bay and Malahat"></div>
+      <div id="status" class="map-status" role="status" aria-live="polite">Loading official road classes…</div>
+      <button id="reloadMap" class="reload-map" type="button" hidden title="Reload missing background map tiles">↻ Try another map</button>
+
+      <article id="resultCard" class="result-card" aria-live="polite" hidden>
+        <button id="closeResult" class="close-result" aria-label="Close details">×</button>
+        <div id="resultHeading" class="result-heading">Address</div>
+        <div id="resultClassRow" class="result-class-row" hidden>
+          <span id="resultClass" class="class-circle">D</span>
+          <div><div id="resultClassTitle" class="class-title"></div><div id="resultClassDesc" class="class-desc"></div></div>
+        </div>
+        <p id="resultMessage" class="result-message"></p>
+        <div id="resultFootnote" class="result-footnote"></div>
+      </article>
+
+      <div class="map-footer"><span class="map-note">Road classes indicate maintenance priority, not live plow locations.</span><span class="version">04</span></div>
+    </main>
+
+    <footer>
+      <span>Uncoloured roads have no displayed MoT winter class; this does not mean Class F.</span>
+      <a href="https://cvrd.ca/services/road-maintenance-or-snow-plowing/" target="_blank" rel="noopener noreferrer">About snow clearing ↗</a>
+    </footer>
+  </div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="app.js?v=04" defer></script>
+</body>
+</html>
