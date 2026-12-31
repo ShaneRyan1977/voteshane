@@ -7,7 +7,7 @@
   <meta name="description" content="Mill Bay / Malahat winter road maintenance classes. Data provided as is; consult the official BC Ministry of Transportation data.">
   <title>Mill Bay / Malahat · Winter road maintenance</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <link rel="stylesheet" href="app.css?v=04">
+  <link rel="stylesheet" href="app.css?v=05">
 </head>
 <body>
   <div class="app">
@@ -50,7 +50,17 @@
 
     <main class="map-area">
       <div id="map" aria-label="Map of winter road maintenance classes in Mill Bay and Malahat"></div>
-      <div id="status" class="map-status" role="status" aria-live="polite">Loading official road classes…</div>
+      <div id="status" class="map-status" role="status" aria-live="polite">Checking saved winter road classes…</div>
+      <section id="roadLoading" class="road-loading" aria-labelledby="roadLoadingTitle" aria-live="polite" hidden>
+        <div class="road-loading-icon" aria-hidden="true">❄</div>
+        <div class="road-loading-copy">
+          <strong id="roadLoadingTitle">Loading winter road colours</strong>
+          <div id="roadLoadingEstimate">First visit: allow roughly 30 seconds. Later visits should load from your device cache.</div>
+          <div class="road-loading-track" aria-hidden="true"><span></span></div>
+          <small id="roadLoadingTime">0 seconds elapsed</small>
+          <button id="retryRoads" type="button" class="road-retry" hidden>Try loading again</button>
+        </div>
+      </section>
       <button id="reloadMap" class="reload-map" type="button" hidden title="Reload missing background map tiles">↻ Try another map</button>
 
       <article id="resultCard" class="result-card" aria-live="polite" hidden>
@@ -64,7 +74,7 @@
         <div id="resultFootnote" class="result-footnote"></div>
       </article>
 
-      <div class="map-footer"><span class="map-note">Road classes indicate maintenance priority, not live plow locations.</span><span class="version">04</span></div>
+      <div class="map-footer"><span class="map-note">Road classes indicate maintenance priority, not live plow locations.</span><span class="version">05</span></div>
     </main>
 
     <footer>
@@ -73,6 +83,6 @@
     </footer>
   </div>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script src="app.js?v=04" defer></script>
+  <script src="app.js?v=05" defer></script>
 </body>
 </html>

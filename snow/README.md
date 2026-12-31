@@ -58,3 +58,12 @@ Corrected the Leaflet 1.9.4 CSS subresource integrity digest to the official rel
 - At mobile widths the seven legend entries wrap rather than hiding the unclassified category offscreen.
 - Where no reliable nearby class can be attributed to a searched address, the results display **Unclassified / No data**. A nearby road class is labelled as **nearest classified road**, not an assertion about the road serving the address.
 - All A–F road colours and map data sources remain unchanged. No voter information, tracking or password has been added.
+
+
+## Version 05 — fast repeat visits and honest loading feedback
+
+- After a successful live download, the A–F road-class GeoJSON is stored in the visitor's **IndexedDB** browser cache. Repeat visits to the same website/browser show the coloured lines from that cache without waiting on the Ministry server.
+- If the saved classes are at least 24 hours old, the app displays them immediately while refreshing them in the background. If the service is unreachable it continues showing the saved data and explains that the live update failed. Cached classifications are not real-time plow data.
+- A first-time visitor (or someone who cleared site data / uses a new browser) still needs to fetch the official service. A prominent, indeterminate loading indicator displays seconds elapsed and a *rough* 30-second first-load guide; no fabricated percent-complete or exact ETA is used.
+- If the live request fails and there is no cache, the panel offers a **Try loading again** button. Cached data survives ordinary reloads, but not browser storage deletion or some private browsing modes.
+- Address lookup, maintenance colours, and all-voter-data-free/public access are unchanged. The version marker is 05.

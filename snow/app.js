@@ -19,12 +19,62 @@ let failedTiles=0,loadedTiles=0,mapResizeObserver,selectedRoadLayer,tileProvider
 let roadFeatures=[],localAddresses=[],addressSuggestions=[],lastRemoteResults=[];
 let roadsPending,searchTimer,searchController,searchGeneration=0,selectedAddress=null;
 const AREA_ENVELOPE=[-123.598,48.529,-123.495,48.689]; // covers the Area A boundary
+const ROAD_CACHE_DB='mill-bay-malahat-winter-classes';
+const ROAD_CACHE_VERSION=1;
+const ROAD_CACHE_KEY='official-winter-road-classes-area-a-v1';
+const ROAD_REFRESH_AFTER_MS=24*60*60*1000;
+let roadRefreshPromise=null,roadLoadingSince=0,roadProgressTimer=null,roadLoadingPanelTimer=null;
 
 function normalizeText(value){return String(value||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[-.,]/g,' ').replace(/\s+/g,' ').trim();}
 function normalizedAddress(value){return normalizeText(value).replace(/\bhighway\b/g,'hwy').replace(/\broad\b/g,'rd').replace(/\bstreet\b/g,'st').replace(/\bavenue\b/g,'ave').replace(/\bterrace\b/g,'terr').replace(/\bdrive\b/g,'dr');}
 function sqlQuote(s){return String(s).replace(/'/g,"''");}
 function classOf(value){const m=String(value||'').trim().match(/^(?:class\s*)?([a-f])(?:\b|\s|\-|$)/i);return m?m[1].toUpperCase():null;}
 function setStatus(message,kind=''){const el=$('status');el.textContent=message;el.className='map-status '+kind;}
+function readableDate(timestamp){
+  if(!Number.isFinite(timestamp)||timestamp<=0)return 'date unknown';
+  return new Intl.DateTimeFormat('en-CA',{month:'short',day:'numeric',year:'numeric'}).format(new Date(timestamp));
+}
+function startRoadLoadingFeedback(){
+  if(roadLoadingSince)return;
+  roadLoadingSince=Date.now();
+  roadLoadingPanelTimer=setTimeout(()=>{
+    if(!roadFeatures.length)$('roadLoading').hidden=false;
+  },500);
+  const update=()=>{
+    if(!roadLoadingSince)return;
+    const elapsed=Math.floor((Date.now()-roadLoadingSince)/1000);
+    $('roadLoadingTime').textContent=elapsed+' seconds elapsed';
+    $('roadLoadingEstimate').textContent=elapsed<40
+      ?'First visit: allow roughly 30 seconds. Later visits should load from your device cache.'
+      :'Still working. The Ministry service is taking longer than usual; please keep this page open.';
+  };
+  update();
+  roadProgressTimer=setInterval(update,1000);
+}
+function finishRoadLoadingFeedback(){
+  roadLoadingSince=0;
+  clearTimeout(roadLoadingPanelTimer);
+  clearInterval(roadProgressTimer);
+  roadLoadingPanelTimer=null;
+  roadProgressTimer=null;
+  $('roadLoading').hidden=true;
+}
+function showRoadLoadError(message){
+  clearTimeout(roadLoadingPanelTimer);
+  clearInterval(roadProgressTimer);
+  roadLoadingSince=0;
+  $('roadLoading').hidden=false;
+  $('roadLoading').classList.add('failed');
+  $('roadLoadingTitle').textContent='Road classifications unavailable';
+  $('roadLoadingEstimate').textContent=message;
+  $('roadLoadingTime').textContent='Check your connection and try again.';
+  $('retryRoads').hidden=false;
+}
+function resetRoadLoadingPanel(){
+  $('roadLoading').classList.remove('failed');
+  $('roadLoadingTitle').textContent='Loading winter road colours';
+  $('retryRoads').hidden=true;
+}
 function cleanHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 
 function refreshMapSize(){
@@ -149,27 +199,130 @@ function drawRoads(){
     }
   }).addTo(map);
 }
-async function loadRoads(){
+function cleanRoadFeatures(features){
+  const seen=new Set();
+  return features.filter(f=>{
+    const klass=classOf(f?.properties?.WINTER_CLASS_RATING);
+    if(!klass||!f.geometry)return false;
+    const id=f.properties?.OBJECTID;
+    const key=id==null?JSON.stringify(f.geometry).slice(0,150):String(id);
+    if(seen.has(key))return false;
+    seen.add(key);return true;
+  });
+}
+
+// IndexedDB stores the previously fetched GeoJSON (not voter or address data).
+// This is intentionally non-blocking: a storage error must never stop the live map.
+function openRoadCache(){
+  return new Promise((resolve,reject)=>{
+    if(!window.indexedDB){resolve(null);return;}
+    const request=window.indexedDB.open(ROAD_CACHE_DB,ROAD_CACHE_VERSION);
+    request.onupgradeneeded=()=>{
+      const db=request.result;
+      if(!db.objectStoreNames.contains('layers'))db.createObjectStore('layers');
+    };
+    request.onsuccess=()=>resolve(request.result);
+    request.onerror=()=>reject(request.error||new Error('Browser cache unavailable'));
+    request.onblocked=()=>reject(new Error('Browser cache blocked'));
+  });
+}
+async function readRoadCache(){
+  let db;
+  try{
+    db=await openRoadCache();if(!db)return null;
+    return await new Promise((resolve,reject)=>{
+      const request=db.transaction('layers','readonly').objectStore('layers').get(ROAD_CACHE_KEY);
+      request.onsuccess=()=>resolve(request.result||null);
+      request.onerror=()=>reject(request.error||new Error('Could not read road cache'));
+    });
+  }catch(e){console.warn('Road cache read unavailable',e);return null;}
+  finally{db?.close();}
+}
+async function writeRoadCache(features){
+  let db;
+  try{
+    db=await openRoadCache();if(!db)return;
+    await new Promise((resolve,reject)=>{
+      const tx=db.transaction('layers','readwrite');
+      tx.objectStore('layers').put({savedAt:Date.now(),features},ROAD_CACHE_KEY);
+      tx.oncomplete=()=>resolve();
+      tx.onerror=()=>reject(tx.error||new Error('Could not save road cache'));
+      tx.onabort=()=>reject(tx.error||new Error('Road cache transaction aborted'));
+    });
+  }catch(e){console.warn('Road cache write unavailable',e);}
+  finally{db?.close();}
+}
+
+function applyRoadFeatures(features){
+  const validated=cleanRoadFeatures(features);
+  if(!validated.length)throw new Error('No classified roads were returned for this area');
+  roadFeatures=validated;
+  drawRoads();
+  finishRoadLoadingFeedback();
+  return validated;
+}
+
+async function fetchOfficialRoads(){
   let lastError;
   for(const source of BC_ROADS){
     try{
-      const all=await fetchRoadPages(source);
-      const seen=new Set();
-      roadFeatures=all.filter(f=>{
-        const klass=classOf(f.properties?.WINTER_CLASS_RATING);
-        if(!klass||!f.geometry)return false;
-        const id=f.properties?.OBJECTID;
-        const key=id==null?JSON.stringify(f.geometry).slice(0,150):String(id);
-        if(seen.has(key))return false;seen.add(key);return true;
-      });
-      if(!roadFeatures.length)throw new Error('No classified roads were returned for this area');
-      drawRoads();
-      setStatus('Showing '+roadFeatures.length+' official road segments','loaded');
-      return roadFeatures;
+      const features=cleanRoadFeatures(await fetchRoadPages(source));
+      if(!features.length)throw new Error('No classified roads were returned for this area');
+      return features;
     }catch(e){lastError=e;console.warn('Road service unavailable',source,e)}
   }
-  setStatus('Official road layer unavailable — try refreshing.','error');
   throw lastError||new Error('Could not load BC road classes');
+}
+
+async function refreshRoads(){
+  if(roadRefreshPromise)return roadRefreshPromise;
+  const hadRoads=roadFeatures.length>0;
+  if(!hadRoads){
+    resetRoadLoadingPanel();
+    $('roadLoading').hidden=false;
+    startRoadLoadingFeedback();
+    setStatus('Loading winter road classes…');
+  }else{
+    setStatus('Showing saved roads · checking Ministry for updates…','loaded');
+  }
+  roadRefreshPromise=(async()=>{
+    try{
+      const fresh=await fetchOfficialRoads();
+      applyRoadFeatures(fresh);
+      // Persist for future visits; do not delay the visible roads for disk writes.
+      void writeRoadCache(fresh);
+      setStatus('Showing '+fresh.length+' official road segments · updated '+readableDate(Date.now()),'loaded');
+      return roadFeatures;
+    }catch(e){
+      if(hadRoads||roadFeatures.length){
+        setStatus('Showing saved road classes · live update unavailable','loaded');
+        console.warn('Using cached official classes while the Ministry service is unavailable',e);
+        return roadFeatures;
+      }
+      setStatus('Road classification service unavailable','error');
+      showRoadLoadError('The official Ministry layer could not be loaded.');
+      throw e;
+    }
+  })().finally(()=>{roadRefreshPromise=null;});
+  return roadRefreshPromise;
+}
+
+async function loadRoads(){
+  startRoadLoadingFeedback();
+  const cached=await readRoadCache();
+  if(cached&&Array.isArray(cached.features)&&cached.features.length){
+    try{
+      const saved=applyRoadFeatures(cached.features);
+      const age=Date.now()-Number(cached.savedAt||0);
+      setStatus('Showing '+saved.length+' saved road segments · checked '+readableDate(cached.savedAt),'loaded');
+      // Return immediately. A stale layer refreshes independently in the background.
+      if(!Number.isFinite(age)||age<0||age>=ROAD_REFRESH_AFTER_MS){
+        void refreshRoads().catch(()=>{});
+      }
+      return roadFeatures;
+    }catch(e){console.warn('Cached road data invalid; loading live',e);}
+  }
+  return refreshRoads();
 }
 function addressQueryFromText(value){
   const q=normalizeText(value).replace(/\s+(mill bay|malahat|bc|british columbia|canada)$/g,'').trim();
@@ -430,6 +583,12 @@ async function start(){
   loadBoundary();
   loadLocalAddresses();
   roadsPending=loadRoads();roadsPending.catch(()=>{});
+  $('retryRoads').addEventListener('click',()=>{
+    $('roadLoading').hidden=false;
+    resetRoadLoadingPanel();
+    roadsPending=refreshRoads();
+    roadsPending.catch(()=>{});
+  });
   $('addressSearch').addEventListener('input',e=>{
     clearTimeout(searchTimer);
     const q=e.target.value.trim();

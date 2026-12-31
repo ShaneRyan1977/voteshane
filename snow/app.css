@@ -30,3 +30,29 @@ footer{background:#fff;flex:none;display:flex;gap:12px;justify-content:center;al
   .legend-items{flex-wrap:wrap;overflow:visible;justify-content:center;gap:7px 13px}
   .legend-item.unclassified span:last-child{display:inline;font-size:10px}
 }
+
+
+/* v05 — immediately show cached road classes and explain first-time live loading. */
+.road-loading[hidden],.road-retry[hidden]{display:none!important}
+.road-loading{position:absolute;z-index:720;left:50%;top:50%;transform:translate(-50%,-50%);
+  display:flex;align-items:flex-start;gap:13px;width:min(430px,calc(100% - 32px));
+  background:#fff;border:1px solid #ccdde7;border-radius:16px;padding:18px 18px 15px;
+  box-shadow:0 12px 44px #09283850;color:#233b4b;pointer-events:auto}
+.road-loading-icon{font-size:27px;line-height:1;color:#2f708e;background:#ecf7fc;
+  border-radius:10px;padding:10px 11px;flex:none}
+.road-loading-copy{min-width:0;flex:1}
+.road-loading strong{display:block;font-size:16px;margin:1px 0 5px}
+#roadLoadingEstimate{font-size:12px;color:#526776;line-height:1.45}
+.road-loading-track{height:5px;background:#e1ebf1;border-radius:999px;margin:13px 0 8px;
+  overflow:hidden;position:relative}
+.road-loading-track span{position:absolute;left:-34%;top:0;width:34%;height:100%;border-radius:999px;
+  background:#2677a4;animation:road-loading-sweep 1.8s ease-in-out infinite}
+@keyframes road-loading-sweep{0%{transform:translateX(0)}100%{transform:translateX(410%)}}
+#roadLoadingTime{color:#587284;font-size:11px;font-variant-numeric:tabular-nums}
+.road-loading.failed .road-loading-icon{background:#fff4f0;color:#a14636}
+.road-loading.failed .road-loading-track{display:none}
+.road-retry{display:block;background:#183244;color:#fff;font-weight:700;border:0;border-radius:8px;
+  font-size:12px;padding:9px 12px;margin-top:10px}
+@media(max-width:700px){.road-loading{padding:15px;top:46%}.road-loading strong{font-size:14px}
+  .road-loading-icon{font-size:22px;padding:8px}.map-status{max-width:205px}}
+@media(prefers-reduced-motion:reduce){.road-loading-track span{animation:none;left:0;width:75%}}
